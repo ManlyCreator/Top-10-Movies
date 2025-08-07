@@ -7,7 +7,12 @@ from flask_wtf import FlaskForm
 from wtforms import StringField, FloatField, SubmitField
 from wtforms.validators import DataRequired, NumberRange
 import requests
+import os
 
+# TODO: Redirect to a new URL to parse movie details from API & add to the database
+
+TMDB_URL ="https://api.themoviedb.org/3/search/movie"
+TMDB_KEY = os.environ["TMDB_KEY"]
 
 class EditReview(FlaskForm):
     rating = FloatField("Your Rating Out of 10 e.g. 7.5", validators=[DataRequired(), NumberRange(0.0, 10.0)])
@@ -53,7 +58,6 @@ with app.app_context():
 
 @app.route("/")
 def home():
-    print(db.session.query(Movie).all())
     return render_template("index.html", movies=db.session.query(Movie).all())
 
 
@@ -83,7 +87,10 @@ def delete():
 def add():
     addForm = AddMovie()
     if addForm.validate_on_submit():
-        return redirect("/")
+        headers = { "Accept": "application/json", "Authorization": f"Bearer {TMDB_KEY}" }
+        params = { "query": addForm.title.data }
+        response = requests.get(TMDB_URL, headers=headers, params=params).json()["results"]
+        return render_template("select.html", options=response)
     return render_template("add.html", form=addForm)
 
 
